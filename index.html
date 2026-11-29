@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f2e8" />
+  <title>因式分解挑戰｜Math Classroom Games</title>
+  <link rel="stylesheet" href="./style.css?v=3.6" />
+  <style>
+    .identity-panel { margin-bottom: 14px; }
+    .identity-box { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .identity-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .identity-row input { flex: 1; min-width: 140px; border: 1px solid #ccd6df; border-radius: 12px; padding: 9px 12px; font-size: .95rem; background: #fff; }
+    .id-chip { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px dashed #9cc7e4; border-radius: 10px; padding: 6px 10px; font-weight: 800; font-size: .9rem; }
+    .history-list { display: grid; gap: 8px; margin-top: 10px; }
+    .history-item { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: .9rem; }
+    .history-item strong { color: #257fbe; font-size: 1.05rem; }
+  </style>
+</head>
+<body>
+  <main class="app" id="app" tabindex="0">
+
+    <section id="homeScreen" class="screen card">
+      <header class="topbar">
+        <div>
+          <div class="brand">因式分解挑戰 <span class="version-badge">v3.6</span></div>
+          <div class="sub">90 秒十字交乘</div>
+        </div>
+        <button id="leaderboardBtn" class="ghost" type="button">排行榜</button>
+      </header>
+
+      <!-- 開局身份設定區 -->
+      <section class="panel cream identity-panel">
+        <h2>玩家身份</h2>
+        <div id="activeIdentityDisplay" class="identity-box">
+          <div class="identity-row">
+            <span>目前代碼：</span>
+            <span id="currentIdBadge" class="id-chip">—</span>
+            <button id="copyIdBtn" class="ghost" type="button" style="min-height:34px;padding:4px 10px;font-size:.82rem;">複製代碼</button>
+            <button id="openHistoryBtn" class="ghost" type="button" style="min-height:34px;padding:4px 10px;font-size:.82rem;">歷史紀錄</button>
+          </div>
+          <div class="identity-row">
+            <input id="homeNicknameInput" maxlength="16" placeholder="自訂暱稱（開局前可改）" />
+            <button id="saveNicknameHomeBtn" class="ghost" type="button" style="min-height:38px;padding:6px 12px;">更新暱稱</button>
+          </div>
+          <div class="identity-row">
+            <input id="loadIdInput" maxlength="24" placeholder="輸入舊身份代碼找回紀錄（如 ID-XXXX）" />
+            <button id="loadIdBtn" class="ghost" type="button" style="min-height:38px;padding:6px 12px;">載入身份</button>
+            <button id="newIdBtn" class="ghost" type="button" style="min-height:38px;padding:6px 12px;">建立新身份</button>
+          </div>
+          <div id="identityStatus" class="note"></div>
+        </div>
+      </section>
+
+      <section class="panel blue">
+        <h2>玩法</h2>
+        <div class="rule"><span>1</span><p><b>90 秒內盡量累積高分。</b><br>每一題都必須答對才能進入下一題。</p></div>
+        <div class="rule"><span>2</span><p><b>兩個一次式上下排列。</b><br>輸入順序：左上 → 左下 → 右上 → 右下。</p></div>
+        <div class="rule"><span>3</span><p><b>答案形式不限。</b><br>只要乘開後與題目完全相同就算正確。</p></div>
+      </section>
+
+      <section class="panel cream">
+        <h2>計分方式</h2>
+        <div class="score-grid">
+          <div><b class="good">答對</b><strong>＋本題分數</strong></div>
+          <div><b class="warn">第一次錯</b><strong>− 一半分數</strong></div>
+          <div><b class="bad">再錯</b><strong>− 完整分數</strong></div>
+        </div>
+        <p class="note">題目依十字交乘的搜尋難度，分為 10、12、14、16、18、20 分。</p>
+      </section>
+
+      <section class="panel gray keyboard-help">
+        <b>筆電鍵盤</b>
+        <p>數字鍵＝輸入數字  −＝切換正負  Delete＝清除整格</p>
+        <p>←＝上一格  →＝下一格  Enter＝送出</p>
+      </section>
+
+      <button id="startBtn" class="primary big" type="button">開始挑戰</button>
+      <p id="homeBoardBadge" class="board-badge">目前分區：<strong id="homeBoardName">仁愛國中</strong></p>
+      <p id="firebaseStatus" class="firebase-status">Firebase 連線中…</p>
+    </section>
+
+    <section id="countdownScreen" class="screen card hidden countdown">
+      <div class="ready">準備好了嗎？</div>
+      <div id="countdownNumber" class="count-num">3</div>
+    </section>
+
+    <section id="gameScreen" class="screen card hidden">
+      <header class="topbar">
+        <div>
+          <div class="brand">因式分解挑戰</div>
+          <div id="questionLabel" class="sub">第 1 題</div>
+        </div>
+        <button id="homeBtn" class="ghost" type="button">回首頁</button>
+      </header>
+
+      <section class="stats">
+        <div><span>剩餘時間</span><strong id="time">90</strong></div>
+        <div><span>本題</span><strong id="questionValue" class="good">+0</strong></div>
+        <div><span>分數</span><strong id="score">0</strong></div>
+      </section>
+
+      <section class="question-panel">
+        <div class="prompt">請將下列多項式因式分解：</div>
+        <div id="polynomial" class="polynomial"></div>
+
+        <div class="factor-row">
+          <span class="paren">(</span>
+          <label class="slot"><small>1</small><input id="a" readonly aria-label="左上係數"></label>
+          <span class="math-x">x</span><span class="plus">+</span>
+          <label class="slot"><small>3</small><input id="b" readonly aria-label="右上常數"></label>
+          <span class="paren">)</span>
+        </div>
+
+        <div class="factor-row">
+          <span class="paren">(</span>
+          <label class="slot"><small>2</small><input id="c" readonly aria-label="左下係數"></label>
+          <span class="math-x">x</span><span class="plus">+</span>
+          <label class="slot"><small>4</small><input id="d" readonly aria-label="右下常數"></label>
+          <span class="paren">)</span>
+        </div>
+
+        <div class="order-note">① 左上 → ② 左下 → ③ 右上 → ④ 右下</div>
+      </section>
+
+      <div id="feedback" class="feedback neutral" aria-live="polite">仔細配對，交叉相乘後再送出。</div>
+
+      <section id="keypad" class="keypad">
+        <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="clear">清除</button>
+        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="sign">+/−</button>
+        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="next" class="next">Next</button>
+        <button data-key="0" class="zero">0</button><button data-key="enter" class="enter">Enter</button>
+      </section>
+    </section>
+
+    <section id="resultScreen" class="screen card hidden">
+      <div class="result-title">挑戰結束！</div>
+      <div class="result-label">本次得分</div>
+      <div id="finalScore" class="final-score">0</div>
+
+      <div class="result-rank-grid">
+        <div class="result-rank-card">
+          <span>本機身份排名</span>
+          <strong id="localRankResult">—</strong>
+        </div>
+        <div class="result-rank-card">
+          <span id="sharedRankLabel">分區身份排名</span>
+          <strong id="globalRankResult">—</strong>
+        </div>
+      </div>
+
+      <section id="rankBox" class="rank-box hidden">
+        <div id="rankText" class="rank-main"></div>
+        <div id="rankGap" class="rank-gap"></div>
+      </section>
+
+      <section id="nicknameSection" class="nickname-section">
+        <label for="nickname">身份代碼：<span id="resultIdBadge">—</span>（可修改暱稱後儲存到歷史紀錄與排行榜）</label>
+        <div class="nickname-row">
+          <input id="nickname" maxlength="16" placeholder="暱稱" />
+          <button id="saveScoreBtn" class="primary" type="button">儲存成績</button>
+        </div>
+        <div id="saveStatus" class="note"></div>
+      </section>
+
+      <div class="result-actions">
+        <button id="exportPdfBtn" class="ghost" type="button">匯出本局練習 PDF</button>
+        <button id="againBtn" class="primary" type="button">再玩一次</button>
+        <button id="resultHomeBtn" class="ghost" type="button">回首頁</button>
+      </div>
+      <div id="pdfStatus" class="note"></div>
+
+      <button id="resultLeaderboardBtn" class="text-btn" type="button">查看排行榜</button>
+    </section>
+
+    <section id="leaderboardScreen" class="screen card hidden">
+      <header class="topbar">
+        <div>
+          <div class="brand">排行榜</div>
+          <div class="sub">以身份排名（最高分代表）</div>
+        </div>
+        <button id="leaderboardBackBtn" class="ghost" type="button">返回</button>
+      </header>
+
+      <div class="leaderboard-tabs">
+        <button id="localTabBtn" class="tab-btn active" type="button">本機身份榜</button>
+        <button id="globalTabBtn" class="tab-btn" type="button">分區身份榜</button>
+      </div>
+
+      <section id="localLeaderboardPanel" class="panel cream">
+        <h2>本機身份排行榜</h2>
+        <p class="note">依每個身份的最高分排名，點擊紀錄可看該身份歷史。</p>
+        <div id="localLeaderboardList" class="leaderboard-list"></div>
+        <button id="resetLocalLeaderboardBtn" class="ghost danger-outline" type="button">重置本機紀錄</button>
+      </section>
+
+      <section id="globalLeaderboardPanel" class="panel cream hidden">
+        <h2 id="sharedLeaderboardTitle">分區身份排行榜｜<span id="leaderboardBoardName">仁愛國中</span></h2>
+        <p class="note">同一分區共用，每個身份以最高分排名。預設顯示前 10 名，可展開 Top 50。</p>
+        <div id="globalLeaderboardList" class="leaderboard-list"></div>
+        <button id="toggleTop50Btn" class="ghost" type="button">查看完整 Top 50</button>
+        <div id="leaderboardStatus" class="note"></div>
+      </section>
+    </section>
+
+    <!-- 身份歷史紀錄畫面 -->
+    <section id="historyScreen" class="screen card hidden">
+      <header class="topbar">
+        <div>
+          <div class="brand">歷史紀錄</div>
+          <div id="historySub" class="sub">身份代碼：—</div>
+        </div>
+        <button id="historyBackBtn" class="ghost" type="button">返回</button>
+      </header>
+      <section class="panel cream">
+        <h2>歷次挑戰紀錄</h2>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </section>
+
+  </main>
+
+  <script type="module" src="./app.js?v=3.6"></script>
+</body>
+</html>
